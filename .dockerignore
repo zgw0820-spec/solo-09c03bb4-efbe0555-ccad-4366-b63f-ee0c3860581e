@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+tests/
+samples/
+scripts/
+.local-data/
+.local-*.log
+.local-*.pid
+.env

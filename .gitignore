@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.local-data/
+.local-*.log
+.local-*.pid
+tests/.tmp-data/

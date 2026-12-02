@@ -1,0 +1,49 @@
+services:
+  api:
+    build: .
+    image: lease-dns:latest
+    command: ["python", "-m", "app.run_api"]
+    environment:
+      SEG1_CIDR: ${SEG1_CIDR:-10.10.1.0/24}
+      SEG2_CIDR: ${SEG2_CIDR:-10.10.2.0/24}
+      DNS_DOMAIN: ${DNS_DOMAIN:-intranet.local}
+      DNS_TTL_MAX: ${DNS_TTL_MAX:-300}
+      DNS_DATA_DIR: /data
+      API_LISTEN_PORT: "8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - lease-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  dns:
+    build: .
+    image: lease-dns:latest
+    command: ["python", "-m", "app.run_dns"]
+    environment:
+      SEG1_CIDR: ${SEG1_CIDR:-10.10.1.0/24}
+      SEG2_CIDR: ${SEG2_CIDR:-10.10.2.0/24}
+      DNS_DOMAIN: ${DNS_DOMAIN:-intranet.local}
+      DNS_TTL_MAX: ${DNS_TTL_MAX:-300}
+      DNS_POLL_INTERVAL: ${DNS_POLL_INTERVAL:-0.5}
+      DNS_DATA_DIR: /data
+      DNS_LISTEN_HOST: 0.0.0.0
+      DNS_LISTEN_PORT: "53"
+    # Host port 5353 avoids conflicts with a host resolver; query with -p 5353.
+    # Change to "53:53/udp" for a real deployment.
+    ports:
+      - "5353:53/udp"
+    volumes:
+      - lease-data:/data
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  lease-data:
