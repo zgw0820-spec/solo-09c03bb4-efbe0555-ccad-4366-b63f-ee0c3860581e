@@ -9,6 +9,7 @@ services:
       DNS_DOMAIN: ${DNS_DOMAIN:-intranet.local}
       DNS_TTL_MAX: ${DNS_TTL_MAX:-300}
       DNS_DATA_DIR: /data
+      PCAP_MAX_BYTES: ${PCAP_MAX_BYTES:-67108864}
       API_LISTEN_PORT: "8080"
     ports:
       - "8080:8080"

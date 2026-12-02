@@ -92,4 +92,28 @@ dig "30.1.10.10.in-addr.arpa" PTR   # now no lease at all -> NXDOMAIN
 
 say "9. re-import full seg1 to restore the initial state"
 curl -fsS -X PUT --data-binary @"$ROOT/samples/seg1.leases" "$API_BASE/segments/seg1/leases" >/dev/null
+
+say "10. upload the install capture (DHCPv4 first allocation) for review"
+python3 "$ROOT/scripts/make_pcap_samples.py"
+review=$(curl -fsS -X POST \
+  -H 'Content-Type: application/vnd.tcpdump.pcap' \
+  --data-binary @"$ROOT/samples/seg1-install.pcap" \
+  "$API_BASE/segments/seg1/pcap")
+echo "$review" | python3 -m json.tool
+review_id=$(echo "$review" | python3 -c 'import json,sys; print(json.load(sys.stdin)["review_id"])')
+echo "review id: $review_id"
+
+say "11. snapshot has no capture time yet -> verification explains why"
+curl -fsS "$API_BASE/pcap-reviews/$review_id" | python3 -m json.tool
+
+say "12. re-import seg1 with the UTC capture time -> next query uses the new snapshot"
+captured=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+curl -fsS -X PUT --data-binary @"$ROOT/samples/seg1.leases" \
+  "$API_BASE/segments/seg1/leases?captured_at=$captured" | python3 -m json.tool
+curl -fsS "$API_BASE/pcap-reviews/$review_id" | python3 -m json.tool
+# Expect: install-node-41 = match, install-node-42 = mac_mismatch,
+#         install-node-43 = missing_lease, four transactions pending.
+
+say "13. list archived reviews"
+curl -fsS "$API_BASE/pcap-reviews?segment=seg1" | python3 -m json.tool
 echo "trial completed"

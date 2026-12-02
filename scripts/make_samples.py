@@ -32,6 +32,11 @@ def main() -> None:
         line(None, "00:1b:3b:aa:01:05", "10.10.1.10", "fixed-jig-10"),
         # Deliberate duplicate hostname: laptop-7 also exists in seg2.
         line(1200, "00:1b:3b:aa:01:06", "10.10.1.30", "laptop-7"),
+        # Matches the confirmed allocation in samples/seg1-install.pcap.
+        line(3600, "00:1b:3b:aa:01:41", "10.10.1.41", "install-node-41"),
+        # The pcap client for 10.10.1.42 is 00:1b:3b:aa:01:42 -> MAC mismatch.
+        line(3600, "00:1b:3b:aa:01:99", "10.10.1.42", "install-node-42"),
+        # 10.10.1.43 is deliberately absent -> "missing lease" in the review.
     ]
     seg2 = [
         line(2400, "00:1b:3b:bb:02:01", "10.10.2.21", "inspect-bench-4"),

@@ -44,6 +44,7 @@ class Settings:
     listen_host: str
     listen_port: int
     poll_interval: float
+    pcap_max_bytes: int = 64 * 1024 * 1024
 
     def segment_label(self, segment: str) -> str:
         return segment.removeprefix("seg")
@@ -87,6 +88,10 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
     if poll_interval <= 0:
         raise ConfigError("DNS_POLL_INTERVAL must be > 0")
 
+    pcap_max_bytes = int(env.get("PCAP_MAX_BYTES", str(64 * 1024 * 1024)))
+    if pcap_max_bytes < 1024:
+        raise ConfigError("PCAP_MAX_BYTES must be >= 1024")
+
     return Settings(
         domain=domain,
         segments=segments,
@@ -95,4 +100,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         listen_host=_norm_host(env.get("DNS_LISTEN_HOST", env.get("DNS_BIND", "0.0.0.0")), "0.0.0.0"),
         listen_port=int(env.get("DNS_LISTEN_PORT", "53")),
         poll_interval=poll_interval,
+        pcap_max_bytes=pcap_max_bytes,
     )
